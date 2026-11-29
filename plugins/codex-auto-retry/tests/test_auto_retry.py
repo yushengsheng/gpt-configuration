@@ -3,6 +3,7 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -24,9 +25,10 @@ class AutoRetryHookTests(unittest.TestCase):
         )
         env.update(extra_env)
         result = subprocess.run(
-            ["python3", str(SCRIPT)],
-            input=json.dumps(payload),
+            [sys.executable, str(SCRIPT)],
+            input=json.dumps(payload, ensure_ascii=False),
             text=True,
+            encoding="utf-8",
             capture_output=True,
             env=env,
             check=True,
@@ -69,6 +71,14 @@ class AutoRetryHookTests(unittest.TestCase):
             )
             self.assertEqual(result["decision"], "block")
             self.assertIn("2/2", result["reason"])
+
+    def test_chinese_json_remains_utf8_under_legacy_windows_encoding(self) -> None:
+        with tempfile.TemporaryDirectory() as directory:
+            result = self.run_hook(
+                self.payload("模型容量不足"), Path(directory), PYTHONIOENCODING="gbk"
+            )
+            self.assertEqual(result["decision"], "block")
+            self.assertIn("模型容量不足", result["reason"])
 
     def test_maximum_attempts_stop_the_loop(self) -> None:
         with tempfile.TemporaryDirectory() as directory:
@@ -136,9 +146,10 @@ class AutoRetryHookTests(unittest.TestCase):
             env = os.environ.copy()
             env["PLUGIN_DATA"] = directory
             result = subprocess.run(
-                ["python3", str(SCRIPT)],
+                [sys.executable, str(SCRIPT)],
                 input="not-json",
                 text=True,
+                encoding="utf-8",
                 capture_output=True,
                 env=env,
                 check=True,

@@ -168,6 +168,9 @@ def _record_model_request(payload: dict[str, Any]) -> int:
 
 
 def main() -> int:
+    for stream in (sys.stdin, sys.stdout):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8")
     payload = _payload()
     if not payload:
         return 0
